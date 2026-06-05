@@ -1,0 +1,15 @@
+# Java
+backend/target/
+*.class
+# Node
+frontend/node_modules/
+frontend/dist/
+# Python
+quantum-service/__pycache__/
+quantum-service/**/__pycache__/
+*.pyc
+.venv/
+# Env / IDE
+.env
+.idea/
+.vscode/

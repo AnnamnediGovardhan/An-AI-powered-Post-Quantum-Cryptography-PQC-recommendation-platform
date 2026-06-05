@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: quantumshield
+      POSTGRES_USER: quantumshield
+      POSTGRES_PASSWORD: quantumshield
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quantumshield"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  quantum-service:
+    build: ./quantum-service
+    ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres: { condition: service_healthy }
+      quantum-service: { condition: service_started }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/quantumshield
+      DB_USER: quantumshield
+      DB_PASSWORD: quantumshield
+      QUANTUM_SERVICE_URL: http://quantum-service:8000
+      JWT_SECRET: Y2hhbmdlLW1lLXRoaXMtaXMtYS1kZXYtb25seS1zZWNyZXQtMDAwMQ==
+    ports: ["8080:8080"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["3000:80"]
+
+volumes:
+  pgdata:
